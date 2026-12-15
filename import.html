@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>红心排序 · 离线导入</title>
+<style>body{max-width:520px;margin:6vh auto;padding:0 22px;background:#faf8f5;color:#262333;font:16px/1.6 system-ui}small{color:#94415b}h1{letter-spacing:-1px}button,input,textarea,select{box-sizing:border-box;width:100%;font:inherit;border-radius:12px;padding:13px;margin:8px 0;border:1px solid #dacfd1;background:white}button{background:#932d4c;color:white;font-weight:bold}textarea{font:14px monospace;overflow-wrap:anywhere}p{white-space:pre-line}</style>
+<small>♥　红心排序　/　离线工具</small><h1>从 JSON 提取顺序</h1>
+选择手机上的 Sollin 备份或歌曲列表。可断网使用，页面不上传文件。若已开启跨设备剪贴板，请先关闭同步。
+<input id="file" type="file" accept=".json,application/json,text/plain,*/*">
+<select hidden id="list"></select><p id="info" role="status"></p>
+<section hidden id="out"><button id="copy">复制导入码</button><textarea id="code" readonly rows="3"></textarea>
+在红心排序的插件设置粘贴并保存，回到插件点击「预览导入」。请勿分享导入码。完成后清空剪贴板。</section>
+<script>
+function hash(s){
+ let a=2166136261,b=5381;
+ for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}
+ return (a>>>0).toString(36)+'.'+(b>>>0).toString(36)
+}
+const clean=x=>String(x||'').toLowerCase().replace(/[\s、,，&\/]+/g,'');
+function lists(o){
+ const d=o?.data||o,out=[];
+ function put(label,a){if(Array.isArray(a)&&a.length)out.push({label,rows:a})}
+ put('红心收藏',d.onlineFavorites);
+ for(const p of (d.onlinePlaylists||[]))put(p.name||'未命名',p.songs);
+ put('歌曲列表',Array.isArray(d)?d:d.songs||d.tracks||d.playlist?.tracks);
+ if(!out.length)throw Error('未找到非空歌单');return out
+}
+function encode(rows){
+ if(rows.length>12000)throw Error('歌单过大');
+ const pairs=rows.map(t=>{
+ const id=t.songId??t.id??t.mid, title=t.name||t.title;
+ const artist=t.artist||t.artists||t.ar;
+ const who=Array.isArray(artist)?artist.map(a=>a.name||a).join(''):artist?.name||artist;
+ const key=id!=null&&id!==''?hash('i'+id):'-';
+ const sig=title&&who?hash('n'+clean(title)+'|'+clean(who)):'-';
+ return key+':'+sig
+ });
+ if(pairs.every(x=>x==='-:-'))throw Error('缺少歌曲标识或歌名与歌手');
+ const body=pairs.join(',');return 'HF1|'+hash(body)+'|'+body
+}
+
+const $=id=>document.getElementById(id);
+let values=[];
+function render(){
+ $('out').hidden=true;
+ try{const a=values[+$('list').value].rows;
+ $('code').value=encode(a);
+ $('info').textContent='文件前 3 首\n'+a.slice(0,3).map(x=>x.name||x.title||'未命名').join('\n');
+ $('out').hidden=false;$('copy').textContent='复制导入码'
+ }catch(e){$('info').textContent='无法识别歌曲，请检查文件格式'}
+}
+$('file').onchange=async()=>{
+ $('out').hidden=$('list').hidden=true;$('code').value='';$('list').replaceChildren();
+ try{values=lists(JSON.parse(await $('file').files[0].text()));
+ values.forEach((v,i)=>$('list').add(new Option(v.label+' · '+v.rows.length+' 首',i)));
+ $('list').hidden=false;render()
+ }catch(e){$('info').textContent='没有找到可用歌单，请检查 JSON'}
+};
+$('list').onchange=render;
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('code').value);$('copy').textContent='已复制'}
+ catch(e){$('code').focus();$('code').select();$('copy').textContent=document.execCommand('copy')?'已复制':'请长按下方导入码全选复制'}
+};
+</script></html>

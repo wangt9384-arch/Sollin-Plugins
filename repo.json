@@ -5,13 +5,13 @@
     {
       "id": "wty.favorite.order",
       "name": "红心排序",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "category": "曲库管理",
-      "description": "只读诊断队列分页、收藏时间和排序参数。保留旧顺序，暂不提供导入。",
+      "description": "本地导入 JSON 顺序，可保留原前500首。仅整理已有收藏。",
       "author": "WTY",
-      "sha256": "fe0f26a6fe16a1def4fc680d05b272c9b5428a3bb1b5bca3f0472b4990bc9e6b",
+      "sha256": "1dc50f92c6b05206ff0d172d1b357f13b09e8dfd691f087f1e0a035105e244ab",
       "minApiVersion": 2,
-      "slpUrl": "WTY-Favorites-0.3.0.slp"
+      "slpUrl": "WTY-Favorites-0.4.0.slp"
     }
   ]
 }
