@@ -68,13 +68,67 @@
     save({...state,session:sessionId,mode,artist:previous,history:history.slice(-60)})
     return {playTracks,startIndex:0,queueContinuation:{sessionId,label:'私人 FM · '+modes[mode],nextBatchActionId:'more',payload:{sessionId}}}
   }
+  async function listening() {
+    const [summary,history] = await Promise.all([
+      optional(()=>host.stats.getSummary({limit:5})),
+      optional(()=>host.stats.getRecentHistory({limit:5}))
+    ])
+    const s = summary || {}, blocks=[]
+    const rows = a=>Array.isArray(a)?a.filter(Boolean).slice(0,5):[]
+    const valid = n=>n!=null && n!=='' && Number.isFinite(+n) && +n>=0
+    const stats=[]
+    function metric(label,n,unit) {
+      if(valid(n)) stats.push({id:'stat'+stats.length,title:n+unit,subtitle:label})
+    }
+    metric('累计播放',s.totalPlays,' 次')
+    if(valid(s.totalListenedMs)) {
+      const minutes=Math.floor(s.totalListenedMs/60000)
+      stats.push({id:'time',title:minutes>=60?Math.floor(minutes/60)+'小时'+minutes%60+'分':minutes?minutes+'分钟':Math.floor(s.totalListenedMs/1000)+'秒',subtitle:'听歌时长'})
+    }
+    metric('听过歌曲',s.uniqueTracks,' 首')
+    metric('本地播放',s.localPlays,' 次')
+    metric('在线播放',s.onlinePlays,' 次')
+    if(s.totalPlays>0 && s.peakHour<24) metric('最常听歌',s.peakHour,':00')
+    if(stats.length) blocks.push({id:'overview',type:'kv_stats',title:'我的听歌概览 · 全部播放',items:stats})
+    function songs(id,title,list) {
+      const items=rows(list).map((row,i)=>{
+        const t=row.track||row
+        const name=t.title||t.trackTitle||t.name||t.trackName
+        if(!name) return null
+        const count=row.plays??row.playCount
+        const item={id:id+i,title:name,subtitle:t.artist||t.artistName||'',coverUrl:t.coverUrl||t.coverUri||''}
+        if(id==='top') item.presentation={rank:i+1,trailingValue:valid(count)?count+' 次':''}
+        return item
+      }).filter(Boolean)
+      if(items.length) blocks.push({id,title,type:id==='top'?'ranked_list':'media_list',items})
+    }
+    songs('recent','最近播放',history)
+    songs('top','最常听的歌',rows(s.topTracks).length?s.topTracks:await optional(()=>host.stats.getTopTracks({limit:5})))
+    function chart(id,title,list) {
+      const max=Math.max(0,...list.map(x=>x[1]))
+      if(!max) return
+      blocks.push({id,title,type:'bar_chart',items:list.map(([name,value],i)=>({
+        id:id+i,title:name,payload:{value,ratio:value/max},
+        presentation:{trailingValue:value+' 次',accentHex:value===max?'#D76547':'#388E89'}
+      }))})
+    }
+    chart('artists','常听歌手',rows(s.topArtists).filter(a=>a.artist&&valid(a.plays)).map(a=>[a.artist,+a.plays]))
+    const hours=s.hourlyPlays
+    if(Array.isArray(hours)&&hours.length===24&&hours.every(valid))
+      chart('hours','听歌时段 · 播放次数',['00–04','04–08','08–12','12–16','16–20','20–24'].map((label,i)=>
+        [label,hours.slice(i*4,i*4+4).reduce((a,b)=>a+Number(b),0)]))
+    if(!blocks.length || (blocks.length===1 && !+s.totalPlays))
+      blocks.push({id:'empty',type:'empty_state',subtitle:s.totalPlays===0?'还没有播放记录，听几首后再刷新。':'暂无完整统计，请检查听歌统计权限。'})
+    return blocks
+  }
   async function page() {
     const s = read()
     return {id:'fm',title:'私人 FM',blocks:[
       {type:'action_group',id:'radio',title:'选择电台 · 每批最多 12 首',columns:3,
        actions:Object.keys(modes).map(id=>({id,label:modes[id]}))},
       {type:'action_group',id:'prefs',title:'播放页更多菜单可反馈 · 偏爱 '+(s.likes||[]).length+' 首 · 屏蔽 '+(s.blocked||[]).length+' 首',
-       columns:2,actions:[{id:'again',label:'换一批'},{id:'restore',label:'恢复全部屏蔽曲目'}]}
+       columns:3,actions:[{id:'again',label:'换一批'},{id:'refresh',label:'刷新统计'},{id:'restore',label:'恢复屏蔽'}]},
+      ...await listening()
     ]}
   }
   globalThis.sollinPlugin = {
@@ -88,6 +142,7 @@
       try {
         const s=read()
         if (Object.keys(modes).includes(id)) return await batch(id)
+        if (id==='refresh') return {page:await page()}
         if (id==='again') return await batch(s.mode||'mix')
         if (id==='more') {
           const token=payload.sessionId||sessionId

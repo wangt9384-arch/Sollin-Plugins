@@ -1,6 +1,6 @@
 # Sollin 插件
 
-[私人 FM 使用说明](private-fm/README.md) · [下载安装包](WTY-Private-FM-1.0.0.slp)
+[私人 FM 使用说明](private-fm/README.md) · [下载安装包](WTY-Private-FM-1.1.0.slp)
 
 # 红心排序
 
