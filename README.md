@@ -1,3 +1,7 @@
+# Sollin 插件
+
+[私人 FM 使用说明](private-fm/README.md) · [下载安装包](WTY-Private-FM-1.0.0.slp)
+
 # 红心排序
 
 Sollin V3 插件，在「发现」中排列已有红心收藏。不会向曲库添加或删除歌曲。

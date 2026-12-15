@@ -1,6 +1,6 @@
 {
   "name": "WTY Sollin",
-  "description": "红心排序",
+  "description": "红心排序、私人 FM",
   "plugins": [
     {
       "id": "wty.favorite.order",
@@ -12,6 +12,17 @@
       "sha256": "87c48658a649550120dee323b6cd105d18c807fe951d55224358aaa758c4576b",
       "minApiVersion": 2,
       "slpUrl": "WTY-Favorites-0.4.1.slp"
+    },
+    {
+      "id": "wty.private.fm",
+      "name": "私人 FM",
+      "version": "1.0.0",
+      "author": "WTY",
+      "description": "从曲库和收藏生成连续电台，支持偏好反馈与旧歌重温。",
+      "category": "个性推荐",
+      "sha256": "b7fb82e0148765b38ee3ea12181ab74d24927a90a71e8ae5d01cbe609b73db04",
+      "minApiVersion": 2,
+      "slpUrl": "WTY-Private-FM-1.0.0.slp"
     }
   ]
 }
