@@ -1,0 +1,17 @@
+{
+  "name": "WTY Sollin",
+  "description": "红心排序",
+  "plugins": [
+    {
+      "id": "wty.favorite.order",
+      "name": "红心排序",
+      "version": "0.2.0",
+      "category": "曲库管理",
+      "description": "收藏排序、手动调整和队列顺序导入",
+      "author": "WTY",
+      "sha256": "c24fdf0f9100bb8797cf36d9eeeb21362fde10fd0a05bbb9d065c4a234de7542",
+      "minApiVersion": 2,
+      "slpUrl": "WTY-Favorites-0.2.0.slp"
+    }
+  ]
+}
