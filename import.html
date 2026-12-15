@@ -6,7 +6,10 @@
 选择手机上的 Sollin 备份或歌曲列表。可断网使用，页面不上传文件。若已开启跨设备剪贴板，请先关闭同步。
 <input id="file" type="file" accept=".json,application/json,text/plain,*/*">
 <select hidden id="list"></select><p id="info" role="status"></p>
-<section hidden id="out"><button id="copy">复制导入码</button><textarea id="code" readonly rows="3"></textarea>
+<section hidden id="out"><label>每段长度<select id="width"><option value="15000">标准（推荐）</option><option value="3600">短段</option><option value="900">超短段</option></select></label>
+<label>选择要复制的段<select id="part"></select></label>
+每段粘贴到插件设置后保存，返回插件点预览导入。再次打开本页选下一段，不要把多段拼在一起。
+<button id="copy">复制导入码</button><textarea id="code" readonly rows="3"></textarea>
 在红心排序的插件设置粘贴并保存，回到插件点击「预览导入」。请勿分享导入码。完成后清空剪贴板。</section>
 <script>
 function hash(s){
@@ -36,15 +39,31 @@ function encode(rows){
  if(pairs.every(x=>x==='-:-'))throw Error('缺少歌曲标识或歌名与歌手');
  const body=pairs.join(',');return 'HF1|'+hash(body)+'|'+body
 }
+function splitCode(code,width){
+ const [,id,body]=code.split('|'),total=Math.ceil(body.length/width);
+ return Array.from({length:total},(_,i)=>{
+ const chunk=body.slice(i*width,(i+1)*width);
+ return ['HF2',id,i+1,total,chunk.length,hash(chunk),chunk].join('|')
+ })
+}
 
 const $=id=>document.getElementById(id);
-let values=[];
+let values=[],chunks=[];
+function showPart(){
+ $('code').value=chunks[+$('part').value];
+ $('copy').textContent='复制第 '+(+$('part').value+1)+' / '+chunks.length+' 段'
+}
+$('part').onchange=showPart;
+$('width').onchange=render;
 function render(){
  $('out').hidden=true;
  try{const a=values[+$('list').value].rows;
- $('code').value=encode(a);
+ chunks=splitCode(encode(a),+$('width').value);
+ $('part').replaceChildren();
+ chunks.forEach((v,i)=>$('part').add(new Option('第 '+(i+1)+' / '+chunks.length+' 段 · '+v.length+' 字符',i)));
+ showPart();
  $('info').textContent='文件前 3 首\n'+a.slice(0,3).map(x=>x.name||x.title||'未命名').join('\n');
- $('out').hidden=false;$('copy').textContent='复制导入码'
+ $('out').hidden=false
  }catch(e){$('info').textContent='无法识别歌曲，请检查文件格式'}
 }
 $('file').onchange=async()=>{
